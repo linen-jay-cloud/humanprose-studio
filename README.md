@@ -81,7 +81,7 @@ flowchart LR
 
 ### macOS & Linux
 ```bash
-git clone https://github.com/hliu7610-boop/humanprose-studio.git
+git clone https://github.com/linen-jay-cloud/humanprose-studio.git
 cd humanprose-studio
 
 # Auto-detect RAM/GPU, create .venv, install dependencies, pull the recommended model tier,
@@ -94,7 +94,7 @@ cd humanprose-studio
 
 ### Windows (PowerShell)
 ```powershell
-git clone https://github.com/hliu7610-boop/humanprose-studio.git
+git clone https://github.com/linen-jay-cloud/humanprose-studio.git
 cd humanprose-studio
 
 # Auto-detect RAM / NVIDIA VRAM, install everything, and create Desktop + Start Menu shortcuts:
