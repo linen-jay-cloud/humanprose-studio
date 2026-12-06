@@ -1,0 +1,84 @@
+name: "📊 Submit Real-World Benchmark / Feedback (提交匿名实测反馈)"
+description: "Share anonymized before/after metrics (NO private essay text!) to help improve hardware tiers and detector calibration."
+title: "[Benchmark] "
+labels: ["benchmark", "community-feedback"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for helping improve **HumanProse Studio**!
+        **Privacy Notice**: Please **NEVER** paste private coursework or personal essays here — only share anonymized metrics (you can generate this card in 1 click using the **"Share Anonymous Metrics / 反馈实测数据"** button inside the app).
+
+  - type: dropdown
+    id: hardware
+    attributes:
+      label: Hardware / Device Configuration (硬件配置)
+      options:
+        - "macOS Apple Silicon (8–12 GB Unified RAM)"
+        - "macOS Apple Silicon (16 GB Unified RAM)"
+        - "macOS Apple Silicon (24–64+ GB Unified RAM)"
+        - "Windows + NVIDIA GPU (6–8 GB VRAM)"
+        - "Windows + NVIDIA GPU (10–12 GB VRAM)"
+        - "Windows + NVIDIA GPU (16–24+ GB VRAM)"
+        - "Windows / Linux CPU Only"
+        - "Linux + NVIDIA GPU"
+        - "Other (specify below)"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: tier
+    attributes:
+      label: Model Tier Used (使用的模型档位)
+      options:
+        - "Lite (Smaug-Humanizer Q2_K / Q3_K_M)"
+        - "Balanced (Smaug-Humanizer Q4_K_M)"
+        - "Pro (Smaug-Humanizer Q6_K / Q8_0)"
+        - "Custom Ollama Model"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: domain
+    attributes:
+      label: Document Domain / Category (文章学科与体裁)
+      options:
+        - "STEM / Engineering Lab Report (with numbers & units)"
+        - "Computer Science / Technical Report"
+        - "Social Sciences / Humanities Essay"
+        - "Business / Management / Economics"
+        - "Short Essay (<350 words)"
+        - "Structured Markdown Report"
+        - "Other"
+    validations:
+      required: true
+
+  - type: textarea
+    id: metrics
+    attributes:
+      label: Anonymized Metrics Card (从软件一键生成的匿名指标卡片)
+      description: "Paste the metrics card from the app's 'Share Anonymous Metrics' button, or fill in word count, runtime, and Before -> After Vanguard / Tropa / Entity Lock numbers."
+      placeholder: |
+        - App Version: v1.0.2
+        - Word Count: 680 words (5 sections)
+        - Mode & Samples: standard / 3x
+        - Elapsed Time: 145s
+        - Local Vanguard AI: 100.0% -> 4.2%
+        - Local Tropa Human: 0.0% -> 94.8%
+        - Entity Lock: 0 errors / 0 warnings
+    validations:
+      required: true
+
+  - type: input
+    id: external_result
+    attributes:
+      label: External Evaluator Before -> After (可选：外部平台真实检测前后变化)
+      description: "Optional anonymized score change (e.g., '100% -> <20% (*)', '82% -> 0%', '90% -> 35%'). Do NOT include institutional links or personal PDFs."
+      placeholder: "e.g., 88% -> 0% (0 flagged sections)"
+
+  - type: textarea
+    id: notes
+    attributes:
+      label: Prose Quality & Observations (可读性、问题或改进建议)
+      description: "Did any numbers/units change? Any awkward phrasing, topic bias, formatting glitches, or OOM/slowness?"
+      placeholder: "e.g., Tone stayed natural and technical units were 100% intact. Took ~2.5 min on M2 16GB."

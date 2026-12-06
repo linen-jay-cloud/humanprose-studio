@@ -1,0 +1,27 @@
+name: "🐛 Bug Report / Installation Issue (问题反馈)"
+description: "Report a crash, setup error, shortcut issue, or Entity Lock false positive/negative."
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: What happened? (问题描述)
+      placeholder: "Describe the bug clearly and how to reproduce it."
+    validations:
+      required: true
+
+  - type: textarea
+    id: doctor
+    attributes:
+      label: Output of `python -m core.cli doctor` (可选诊断信息)
+      render: json
+      placeholder: "Paste JSON output of `python -m core.cli doctor` (contains hardware & model readiness only)."
+
+  - type: input
+    id: os
+    attributes:
+      label: OS & Hardware (系统与设备)
+      placeholder: "e.g., macOS 15 arm64 (M3 16GB) / Windows 11 + RTX 4060 8GB"
+    validations:
+      required: true

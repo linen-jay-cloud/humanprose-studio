@@ -1,19 +1,29 @@
 # HumanProse Studio
 
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Release](https://img.shields.io/github/v/release/linen-jay-cloud/humanprose-studio?color=16a34a)](https://github.com/linen-jay-cloud/humanprose-studio/releases)
+[![Platform](https://img.shields.io/badge/Platform-macOS%20%7C%20Windows%20%7C%20Linux-111827)](#quick-start-for-humans--人类快速上手)
+[![Privacy](https://img.shields.io/badge/Privacy-100%25%20Local%20Offline-0ea5e9)](#key-features)
+[![UI Languages](https://img.shields.io/badge/UI%20Languages-8%20(incl.%20RTL)-7c3aed)](#key-features)
+
 **100% Local, Hardware-Adaptive Academic Prose Naturalisation & Dual-Architecture AI-Detector Evaluation Workbench**
 
 HumanProse Studio is an open-source, fully offline desktop and web workbench for improving the natural voice, rhythm, and readability of AI-assisted English drafts while strictly protecting every factual number, physical unit, citation, and technical identifier.
 
+<p align="center">
+  <img src="assets/screenshot.png" alt="HumanProse Studio Desktop Interface" width="100%" />
+</p>
+
 > **Using an AI coding assistant (Claude Code, Cursor, Antigravity, Codex, Windsurf)?**
-> Copy this prompt to your AI assistant and it will inspect your computer, pick the right model tier for your RAM/GPU, install dependencies, and verify everything automatically:
+> Copy this prompt to your AI assistant and it will inspect your computer, pick the right model tier for your RAM/GPU, install dependencies, create Desktop/App shortcuts, and verify everything automatically:
 >
 > ```text
-> Please read AGENT_DEPLOY.md in this repository first, inspect my machine's OS/RAM/GPU, choose the optimal model tier, deploy HumanProse Studio locally, and run the doctor verification checks until everything passes.
+> Please read AGENT_DEPLOY.md in this repository first, inspect my machine's OS/RAM/GPU, choose the optimal model tier, deploy HumanProse Studio locally with desktop shortcuts, and run the doctor verification checks until everything passes.
 > ```
 >
 > 中文一键部署提示词（直接发给你的 AI 助手）：
 > ```text
-> 请先完整阅读本仓库的 AGENT_DEPLOY.md，根据我这台电脑的系统、内存和显卡自动选择合适的本地模型档位，帮我完成 HumanProse Studio 的安装部署，并跑通 doctor 自检后启动软件。
+> 请先完整阅读本仓库的 AGENT_DEPLOY.md，根据我这台电脑的系统、内存和显卡自动选择合适的本地模型档位，帮我完成 HumanProse Studio 的安装部署、自动创建桌面快捷方式，并跑通 doctor 自检后启动软件。
 > ```
 
 ---
@@ -136,6 +146,16 @@ If you prefer to pick and download models visually inside the app UI:
 # Create or refresh Desktop + Applications / Start Menu shortcuts (macOS / Windows / Linux)
 ./.venv/bin/python -m core.cli install-shortcut
 ```
+
+---
+
+## Community Benchmarks & Feedback (欢迎提交匿名实测反馈!)
+
+Because running paid external evaluations across every discipline and hardware configuration is expensive for one person, **real-world community feedback is the #1 way to make HumanProse Studio better for everyone**:
+
+- See verified results and open test priorities in **[BENCHMARKS.md](BENCHMARKS.md)**.
+- **Zero-prose, 3-second submission**: After running any draft inside HumanProse Studio, click **`📊 Share Metrics` (`反馈实测数据`)** at the bottom-right of the output pane. It generates an **anonymized numeric metrics card** (0 characters of your document text!) and opens a pre-filled [Benchmark Report Form](https://github.com/linen-jay-cloud/humanprose-studio/issues/new?template=benchmark_report.yml).
+- Want to discuss custom quantizations, 8 GB laptops, NVIDIA CUDA speedups, or domain tips? Join **[GitHub Discussions](https://github.com/linen-jay-cloud/humanprose-studio/discussions)**!
 
 ---
 

@@ -396,7 +396,10 @@
 
       <div class="card-foot">
         <span style="font-size:12px;color:var(--muted);" id="outHint" data-i18n="outHintReady"></span>
-        <span style="font-size:11.5px;color:var(--muted);" data-i18n="outFooterNote"></span>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span style="font-size:11.5px;color:var(--muted);" data-i18n="outFooterNote"></span>
+          <button class="subtle" id="btnFeedback" onclick="openFeedbackModal()" disabled style="font-size:11.5px;padding:3px 8px;" data-i18n="btnFeedback" data-i18n-title="btnFeedbackTitle"></button>
+        </div>
       </div>
     </section>
   </main>
@@ -476,6 +479,28 @@
   </div>
 </div>
 
+
+<!-- Anonymous Benchmark Feedback Modal -->
+<div class="modal-backdrop" id="feedbackModal" onclick="if(event.target===this) closeFeedbackModal()">
+  <div class="modal" style="max-width:600px;">
+    <div class="modal-head">
+      <h2 data-i18n="fbTitle"></h2>
+      <button class="subtle" onclick="closeFeedbackModal()" data-i18n="btnClose"></button>
+    </div>
+    <div class="modal-body">
+      <div style="padding:9px 12px;border-radius:9px;background:var(--green-bg);border:1px solid #86efac;color:#166534;font-size:12px;" data-i18n="fbPrivacy"></div>
+      <textarea id="fbPreview" readonly dir="ltr" style="min-height:220px;border:1px solid var(--border);border-radius:9px;background:var(--surface-2);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;padding:10px 12px;"></textarea>
+    </div>
+    <div class="modal-foot">
+      <button onclick="copyFeedbackCard()" data-i18n="fbCopy"></button>
+      <div style="display:flex;gap:8px;">
+        <button onclick="closeFeedbackModal()" data-i18n="btnCancel"></button>
+        <button class="primary" onclick="openGithubFeedback()" data-i18n="fbOpenGh"></button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <div class="toast" id="toast"></div>
 
 <script>
@@ -528,6 +553,7 @@ function updateWordCounts() {
   $('btnExportTxt').disabled = !hasOut;
   $('btnExportDocx').disabled = !hasOut;
   $('btnRejudge').disabled = !hasOut || state.busy;
+  if ($('btnFeedback')) $('btnFeedback').disabled = (!state.lastResult && !state.lastJudge) || state.busy;
 }
 
 function localizeVerdict(vd, fullSc, totalErrors) {
@@ -586,6 +612,8 @@ function renderHealthUI(d) {
   if (!d) return;
   const ol = d.ollama || {};
   const cfg = ol.active_config || {};
+    state.lastHealthCfg = cfg;
+    if (d.hardware) state.lastHealthHw = d.hardware;
   const shortM = (cfg.humanizer_model || 'Smaug').split('/').pop().replace('-GGUF', '');
   const dot = $('statusDot');
   const txt = $('statusText');
@@ -622,7 +650,75 @@ async function checkHealth() {
 async function startOllama() {
   $('statusText').textContent = t('startingOllama');
   await fetch('/api/start-ollama', { method: 'POST' });
-  await checkHealth();
+  await 
+function buildAnonymousMetricsCard() {
+  const hw = (_hwCache && _hwCache.hardware) ? _hwCache.hardware : (state.lastHealthHw || {});
+  const cfg = (_hwCache && _hwCache.config) ? _hwCache.config : (state.lastHealthCfg || {});
+  const inW = countWords($('inputText').value);
+  const outW = countWords($('outputText').value);
+  const lines = [
+    '- **App Version**: v1.0.2',
+    `- **Hardware**: ${hw.os || 'unknown'} (${hw.arch || '?'}) · ${hw.accelerator_summary || 'unknown'}`,
+    `- **Tier / Model**: ${cfg.tier || 'auto'} / \`${cfg.humanizer_model || 'unknown'}\``,
+    `- **Mode / Samples**: ${$('modeSelect').value} / ${$('samplesSelect').value}x (rescue=${$('chkRescue').checked})`,
+    `- **Length**: ${inW} words -> ${outW} words`,
+  ];
+  if (state.lastResult) {
+    const r = state.lastResult;
+    const bf = r.before.full_document;
+    const af = r.after.full_document;
+    const bo = r.after.body_only || af;
+    lines.push(`- **Sections**: ${(r.blocks || []).length}`);
+    lines.push(`- **Elapsed Time**: ${r.elapsed_sec}s`);
+    lines.push(`- **Local Vanguard AI**: ${(bf.vanguard_ai*100).toFixed(1)}% -> ${(af.vanguard_ai*100).toFixed(1)}%`);
+    lines.push(`- **Local Tropa Human**: ${(bf.tropa_human*100).toFixed(1)}% -> ${(af.tropa_human*100).toFixed(1)}% (body-only: ${(bo.tropa_human*100).toFixed(1)}%)`);
+    lines.push(`- **Local Paraphrase Trace**: ${(af.tropa_humanized*100).toFixed(1)}%`);
+    lines.push(`- **Entity Lock**: ${r.entity_lock.total_errors} errors / ${r.entity_lock.total_warnings} warnings`);
+    lines.push(`- **Verdict**: ${r.verdict?.level || 'unknown'}`);
+  } else if (state.lastJudge) {
+    const fd = state.lastJudge.full_document;
+    lines.push(`- **Diagnostic Only**: Vanguard ${(fd.vanguard_ai*100).toFixed(1)}%, Tropa Human ${(fd.tropa_human*100).toFixed(1)}%, Trace ${(fd.tropa_humanized*100).toFixed(1)}%`);
+  }
+  lines.push('- **Privacy Verified**: 0 characters of source/output prose included.');
+  return lines.join('\n');
+}
+
+function openFeedbackModal() {
+  if (!state.lastResult && !state.lastJudge) {
+    toast(t('fbNoData'));
+    return;
+  }
+  $('fbPreview').value = buildAnonymousMetricsCard();
+  $('feedbackModal').classList.add('open');
+}
+
+function closeFeedbackModal() {
+  $('feedbackModal').classList.remove('open');
+}
+
+async function copyFeedbackCard() {
+  const txt = $('fbPreview').value;
+  if (!txt) return;
+  try {
+    await navigator.clipboard.writeText(txt);
+    toast(t('fbCopied'));
+  } catch (_) {
+    $('fbPreview').select();
+    document.execCommand('copy');
+    toast(t('fbCopied'));
+  }
+}
+
+function openGithubFeedback() {
+  const card = $('fbPreview').value || buildAnonymousMetricsCard();
+  const hw = state.lastHealthHw || {};
+  const cfg = state.lastHealthCfg || {};
+  const title = `[Benchmark] ${hw.os || 'Desktop'} ${cfg.tier || ''} (${countWords($('inputText').value)}w)`;
+  const url = `https://github.com/linen-jay-cloud/humanprose-studio/issues/new?template=benchmark_report.yml&title=${encodeURIComponent(title)}&metrics=${encodeURIComponent(card)}`;
+  window.open(url, '_blank', 'noopener');
+}
+
+checkHealth();
 }
 
 function setBusy(busy) {
@@ -945,6 +1041,7 @@ function renderBannerFromJudge(d, isOutput) {
     html += `<span class="metric-badge ${errs === 0 ? 'good' : 'bad'}">${escapeHtml(t('metricLock', { e: errs, w: d.entity_lock.total_warnings }))}</span>`;
   }
   b.innerHTML = html;
+  if ($('btnFeedback')) $('btnFeedback').disabled = false;
 }
 
 function renderBannerFromResult(res) {
@@ -966,6 +1063,7 @@ function renderBannerFromResult(res) {
     <span class="metric-badge ${badgeClass(af.tropa_humanized, 0.20, 0.50)}">${escapeHtml(t('metricTrace'))}: ${(af.tropa_humanized*100).toFixed(1)}%</span>
     <span class="metric-badge ${errs === 0 ? 'good' : 'bad'}">${escapeHtml(t('metricLock', { e: errs, w: warns }))}</span>
   `;
+  if ($('btnFeedback')) $('btnFeedback').disabled = false;
 }
 
 function switchTab(tab) {
