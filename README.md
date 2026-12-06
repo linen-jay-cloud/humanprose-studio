@@ -37,7 +37,7 @@ HumanProse Studio is an open-source, fully offline desktop and web workbench for
   - Protects every number, SI unit, unit capitalization (`m/s` vs `M/s`, `mm` vs `MM`), citation (`[1]`), Figure/Equation reference, and hardware ID.
   - Recognises written-out number equivalence (`ten ↔ 10`, `fifteen ↔ 15`) while hard-blocking any fabricated statistics, percentages, currencies, or years not present in the source.
 - **Safe OOXML `.docx` Export**: Preserves Word styles/formatting and validates `word/document.xml` integrity with SHA-256 verification.
-- **Cross-Platform & 8-Language UI**: Works on **macOS** (native `.app` or browser), **Windows**, and **Linux**, with built-in instant language switching across **中文, English, 日本語, 한국어, Русский, Español, Français, and العربية (with full RTL layout)**.
+- **Cross-Platform, Auto-Shortcuts & 8-Language UI**: Works on **macOS**, **Windows**, and **Linux** — setup automatically installs double-clickable Desktop & Applications / Start Menu shortcuts (no black console window on Windows, native or zero-Xcode `.app` on macOS, XDG `.desktop` on Linux), with instant switching across **中文, English, 日本語, 한국어, Русский, Español, Français, and العربية (with full RTL layout)**.
 
 ---
 
@@ -84,31 +84,25 @@ flowchart LR
 git clone https://github.com/hliu7610-boop/humanprose-studio.git
 cd humanprose-studio
 
-# Auto-detect RAM/GPU, create .venv, install dependencies, and pull the recommended model tier:
+# Auto-detect RAM/GPU, create .venv, install dependencies, pull the recommended model tier,
+# and automatically install double-clickable Applications/App-Menu + Desktop shortcuts:
 ./scripts/setup.sh
-
-# Launch the cross-platform browser UI:
-./.venv/bin/python launch.py
 ```
 
-**Optional — Build Native macOS Desktop App (`/Applications/HumanProse Studio.app`, 5 seconds, no Gatekeeper warning):**
-```bash
-./scripts/build_macos_app.sh
-open "/Applications/HumanProse Studio.app"
-```
-*(You can also pass `--build-app` directly to `./scripts/setup.sh --build-app`.)*
+- **macOS**: Double-click **`HumanProse Studio`** in `/Applications` or on your **Desktop** (automatically compiles the native `WKWebView` app if Xcode CLT is present, or creates a zero-Xcode `.app` launcher bundle automatically!).
+- **Linux**: Launch **`HumanProse Studio`** directly from your Application Menu or Desktop, or run `./.venv/bin/python launch.py`.
 
 ### Windows (PowerShell)
 ```powershell
 git clone https://github.com/hliu7610-boop/humanprose-studio.git
 cd humanprose-studio
 
-# Auto-detect RAM / NVIDIA VRAM and install everything:
+# Auto-detect RAM / NVIDIA VRAM, install everything, and create Desktop + Start Menu shortcuts:
 powershell -ExecutionPolicy Bypass -File .\scripts\setup.ps1
-
-# Launch the UI in your default browser:
-.\.venv\Scripts\python.exe launch.py
 ```
+Then simply double-click **`HumanProse Studio`** on your **Desktop** or **Start Menu** (runs via `pythonw.exe` with no black console window).
+
+*(Pass `--no-shortcut` / `-NoShortcut` if you prefer terminal-only usage, or recreate shortcuts anytime via `python -m core.cli install-shortcut`.)*
 
 ### Fast Install Without Pre-Downloading Models
 If you prefer to pick and download models visually inside the app UI:
@@ -138,6 +132,9 @@ If you prefer to pick and download models visually inside the app UI:
 
 # Verify zero numerical/unit distortion between original and edited prose
 ./.venv/bin/python -m core.cli verify-lock original.txt edited.txt
+
+# Create or refresh Desktop + Applications / Start Menu shortcuts (macOS / Windows / Linux)
+./.venv/bin/python -m core.cli install-shortcut
 ```
 
 ---

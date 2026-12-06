@@ -5,19 +5,24 @@ set -euo pipefail
 # Options:
 #   --tier lite|balanced|pro   Force a specific hardware model tier (default: auto-detect)
 #   --skip-models              Skip downloading Ollama models (can download later inside UI)
-#   --build-app                On macOS, also build /Applications/HumanProse Studio.app
+#   --no-shortcut              Skip creating desktop / Applications / app-menu shortcuts
+#   --no-desktop               Install app launcher only (do not place alias on Desktop)
+#   --build-app                (Kept for compatibility; macOS .app is now built automatically)
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 TIER_OVERRIDE=""
 SKIP_MODELS=0
-BUILD_APP=0
+INSTALL_SHORTCUT=1
+NO_DESKTOP=0
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --tier) TIER_OVERRIDE="$2"; shift 2 ;;
     --skip-models) SKIP_MODELS=1; shift ;;
-    --build-app) BUILD_APP=1; shift ;;
+    --no-shortcut) INSTALL_SHORTCUT=0; shift ;;
+    --no-desktop) NO_DESKTOP=1; shift ;;
+    --build-app) INSTALL_SHORTCUT=1; shift ;;
     *) echo "Unknown argument: $1"; exit 1 ;;
   esac
 done
@@ -72,12 +77,17 @@ else
   echo "[4/4] Skipped Ollama model pull (--skip-models)."
 fi
 
-if [[ "$BUILD_APP" -eq 1 && "$(uname -s)" == "Darwin" ]]; then
-  chmod +x "$REPO_ROOT/scripts/build_macos_app.sh"
-  "$REPO_ROOT/scripts/build_macos_app.sh"
+if [[ "$INSTALL_SHORTCUT" -eq 1 ]]; then
+  echo "[5/5] Creating desktop & application launcher shortcuts..."
+  if [[ "$NO_DESKTOP" -eq 1 ]]; then
+    "$VENV_PY" -m core.cli install-shortcut --no-desktop
+  else
+    "$VENV_PY" -m core.cli install-shortcut
+  fi
 fi
 
 echo ""
 echo "Setup complete!"
-echo "  Run cross-platform UI : ./.venv/bin/python launch.py"
+echo "  Double-click shortcut : HumanProse Studio (Applications / Desktop / App Menu)"
+echo "  Or run from terminal  : ./.venv/bin/python launch.py"
 echo "  Run diagnostics       : ./.venv/bin/python -m core.cli doctor"

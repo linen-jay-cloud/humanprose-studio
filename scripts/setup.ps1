@@ -5,11 +5,14 @@
   Optional override: lite | balanced | pro (default: auto-detected from RAM / NVIDIA VRAM).
 .PARAMETER SkipModels
   Skip pulling Ollama models during setup.
+.PARAMETER NoShortcut
+  Skip creating Desktop and Start Menu shortcuts.
 #>
 param(
     [ValidateSet("", "lite", "balanced", "pro")]
     [string]$Tier = "",
-    [switch]$SkipModels
+    [switch]$SkipModels,
+    [switch]$NoShortcut
 )
 
 $ErrorActionPreference = "Stop"
@@ -50,5 +53,10 @@ if (-not $SkipModels) {
     }
 }
 
+if (-not $NoShortcut) {
+    Write-Host "[5/5] Creating Desktop and Start Menu shortcuts (no console window)..." -ForegroundColor Cyan
+    & $VenvPy -m core.cli install-shortcut
+}
+
 Write-Host ""
-Write-Host "Setup complete! Launch with: .\.venv\Scripts\python.exe launch.py" -ForegroundColor Green
+Write-Host "Setup complete! Double-click 'HumanProse Studio' on your Desktop / Start Menu, or run: .\.venv\Scripts\python.exe launch.py" -ForegroundColor Green

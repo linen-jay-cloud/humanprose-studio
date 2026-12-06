@@ -23,6 +23,7 @@ from core.hardware import (
 )
 from core.humanizer_engine import list_ollama_models, pull_ollama_model
 from core.report_parser import parse_report_pdf
+from core.shortcuts import install_shortcut
 
 
 def cmd_hardware(args: argparse.Namespace) -> int:
@@ -150,6 +151,23 @@ def cmd_apply_docx(args: argparse.Namespace) -> int:
     return 0 if res.get("status") == "OK" else 1
 
 
+def cmd_install_shortcut(args: argparse.Namespace) -> int:
+    res = install_shortcut(
+        desktop=not args.no_desktop,
+        app_dir=args.app_dir,
+        prefer_native_macos=not args.lite_bundle,
+    )
+    if args.json:
+        print(json.dumps(res, indent=2, ensure_ascii=False))
+    else:
+        print(f"[HumanProse Studio] Shortcut installation ({res['platform']}):")
+        for p in res.get("created", []):
+            print(f"  + {p}")
+        for n in res.get("notes", []):
+            print(f"  * {n}")
+    return 0 if res.get("ok") else 1
+
+
 def cmd_serve(args: argparse.Namespace) -> int:
     from app.server import serve
 
@@ -204,6 +222,13 @@ def main() -> int:
     p_sv.add_argument("--host", default="127.0.0.1")
     p_sv.add_argument("--port", type=int, default=18421)
     p_sv.set_defaults(func=cmd_serve)
+
+    p_sc = sub.add_parser("install-shortcut", help="Create desktop and app-menu / Applications shortcuts")
+    p_sc.add_argument("--no-desktop", action="store_true", help="Only install in Applications / Start Menu / App Menu")
+    p_sc.add_argument("--app-dir", help="Custom destination directory for macOS .app bundle")
+    p_sc.add_argument("--lite-bundle", action="store_true", help="On macOS, create zero-Xcode .app launcher without compiling Swift")
+    p_sc.add_argument("--json", action="store_true")
+    p_sc.set_defaults(func=cmd_install_shortcut)
 
     args = ap.parse_args()
     return args.func(args)

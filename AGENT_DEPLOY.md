@@ -107,24 +107,26 @@ j.close()
 
 ---
 
-## 4. Build Native Desktop App (macOS Optional) or Launch UI
+## 4. Install Desktop & Application Shortcuts (Required for End-User Usability)
 
-- **macOS (when `SWIFTC=OK`)**: Build a native double-clickable app with zero Gatekeeper quarantine:
-  ```bash
-  ./scripts/build_macos_app.sh
-  ```
-  Launch with:
-  ```bash
-  open "/Applications/HumanProse Studio.app"
-  ```
-- **macOS (if `SWIFTC=MISSING`), Windows, or Linux**: Launch the identical UI in the default browser:
-  ```bash
-  # macOS / Linux
-  ./.venv/bin/python launch.py
+`setup.sh` and `setup.ps1` run shortcut installation automatically at Step `[5/5]`. If you ran manual setup steps or skipped shortcuts, explicitly create double-clickable shortcuts so the user never has to open a terminal again:
 
-  # Windows PowerShell
-  .\.venv\Scripts\python.exe launch.py
-  ```
+```bash
+# macOS / Linux (creates /Applications/HumanProse Studio.app + Desktop alias, or Linux XDG .desktop)
+./.venv/bin/python -m core.cli install-shortcut --json
+
+# Windows PowerShell (creates Start Menu + Desktop .lnk via pythonw.exe with no console window)
+.\.venv\Scripts\python.exe -m core.cli install-shortcut --json
+```
+
+- On **macOS**, `install-shortcut` automatically compiles the native Swift `WKWebView` app if `swiftc` is present, and seamlessly falls back to a zero-Xcode `.app` launcher bundle if `swiftc` is missing.
+- On **Windows**, it creates console-free `.lnk` shortcuts in both **Desktop** and **Start Menu** using `assets/icon.ico`.
+- On **Linux**, it creates `~/.local/share/applications/humanprose-studio.desktop` and `~/Desktop/HumanProse Studio.desktop` using `assets/icon.svg`.
+
+To launch immediately after verification:
+- macOS: `open "/Applications/HumanProse Studio.app"` (or `open "$HOME/Applications/HumanProse Studio.app"`)
+- Windows: `Start-Process "$env:USERPROFILE\Desktop\HumanProse Studio.lnk"`
+- Linux: `./.venv/bin/python launch.py`
 
 ---
 
@@ -191,5 +193,5 @@ Run ALL three checks before reporting success to the user:
 
 Once Step 5 passes, report concisely:
 1. Detected hardware (`OS`, `RAM/VRAM`) and chosen tier + models.
-2. Exact launch command (or `/Applications/HumanProse Studio.app` on macOS).
+2. Exact created shortcut locations (e.g. `/Applications/HumanProse Studio.app` + Desktop shortcut on macOS; Desktop & Start Menu shortcuts on Windows; Application Menu + Desktop on Linux) so the user can double-click to launch immediately.
 3. Remind the user they can switch tiers or pull other models anytime inside the app via the top-right **「模型与设备」** button.

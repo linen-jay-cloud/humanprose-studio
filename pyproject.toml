@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "humanprose-studio"
-version = "1.0.0"
+version = "1.0.1"
 description = "100% local, hardware-adaptive academic prose naturalisation and dual-architecture AI-detector evaluation workbench with deterministic STEM Entity Lock."
 readme = "README.md"
 license = { file = "LICENSE" }

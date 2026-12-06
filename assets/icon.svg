@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0070e3"/>
+      <stop offset="100%" stop-color="#24bf7a"/>
+    </linearGradient>
+    <linearGradient id="gloss" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0.02"/>
+    </linearGradient>
+  </defs>
+  <rect x="90" y="90" width="844" height="844" rx="195" ry="195" fill="url(#bg)"/>
+  <rect x="114" y="114" width="796" height="400" rx="160" ry="160" fill="url(#gloss)"/>
+  <text x="512" y="590" text-anchor="middle" fill="#ffffff" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="370" font-weight="700" letter-spacing="-10">HP</text>
+  <text x="512" y="760" text-anchor="middle" fill="#ffffff" fill-opacity="0.92" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="108" font-weight="600" letter-spacing="10">LOCAL</text>
+</svg>

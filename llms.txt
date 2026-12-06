@@ -17,6 +17,7 @@
 - [core/humanizer_engine.py](core/humanizer_engine.py): Ollama client supporting hardware-selected quantizations and streaming `pull_ollama_model`.
 - [core/local_judge.py](core/local_judge.py): Offline-first Vanguard (ModernBERT-large) + Tropa-Mini (DeBERTa-v3-large 4-class) + optional Binoculars evaluator.
 - [core/entity_lock.py](core/entity_lock.py): Deterministic STEM numerical/unit/citation lock and fabricated-statistic hard blocker.
+- [core/shortcuts.py](core/shortcuts.py): Zero-dependency cross-platform Desktop & Application launcher shortcut installer (macOS `.app` native/zero-Xcode fallback, Windows `.lnk` via `pythonw.exe`, Linux XDG `.desktop`).
 - [app/server.py](app/server.py): Local HTTP + status-polling backend with `/api/hardware`, `/api/config`, and `/api/models/pull`.
 - [app/index.html](app/index.html): Single-file offline web UI with interactive Hardware & Model Selector drawer and 8-language switcher.
 - [app/i18n.js](app/i18n.js): Full 8-language UI dictionary (`zh`, `en`, `ja`, `ko`, `ru`, `es`, `fr`, `ar` with RTL layout).
