@@ -1,0 +1,1389 @@
+<!doctype html>
+<html lang="zh-CN" dir="ltr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>HumanProse Studio</title>
+<script src="/i18n.js"></script>
+<style>
+  :root {
+    --bg: #f5f5f7;
+    --surface: #ffffff;
+    --surface-2: #fafafa;
+    --border: #e5e5ea;
+    --border-strong: #d1d1d6;
+    --text: #1d1d1f;
+    --muted: #6e6e73;
+    --accent: #0071e3;
+    --accent-hover: #0077ed;
+    --green: #16a34a;
+    --green-bg: #ecfdf3;
+    --amber: #d97706;
+    --amber-bg: #fffbeb;
+    --red: #dc2626;
+    --red-bg: #fef2f2;
+    --purple: #7c3aed;
+    --purple-bg: #f5f3ff;
+    --radius: 12px;
+    --shadow: 0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04);
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; height: 100%;
+    background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans", "Apple SD Gothic Neo", "Noto Sans Arabic", "Helvetica Neue", sans-serif;
+    font-size: 13.5px; line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  .app { display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+
+  /* Header */
+  header {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 11px 18px; background: rgba(255,255,255,0.88);
+    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border); flex-shrink: 0; flex-wrap: wrap;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .logo {
+    width: 32px; height: 32px; border-radius: 8px;
+    background: linear-gradient(135deg, #0071e3, #34c759);
+    display: flex; align-items: center; justify-content: center;
+    color: #fff; font-weight: 700; font-size: 14px; letter-spacing: -0.5px;
+    box-shadow: 0 2px 6px rgba(0,113,227,0.25); flex-shrink: 0;
+  }
+  .brand h1 { margin: 0; font-size: 15px; font-weight: 650; letter-spacing: -0.2px; }
+  .brand .sub { font-size: 11.5px; color: var(--muted); }
+
+  .toolbar { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+  .pill-status {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 500;
+    background: var(--surface-2); border: 1px solid var(--border); cursor: pointer;
+  }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: #9ca3af; flex-shrink: 0; }
+  .dot.ok { background: var(--green); box-shadow: 0 0 0 3px rgba(22,163,74,0.16); }
+  .dot.warn { background: var(--amber); }
+  .dot.err { background: var(--red); }
+
+  select, .chip {
+    height: 30px; border-radius: 8px; border: 1px solid var(--border-strong);
+    background: #fff; color: var(--text); font-size: 12.5px; padding: 0 8px;
+    cursor: pointer; outline: none; font-family: inherit;
+  }
+  select:focus { border-color: var(--accent); }
+  .chip {
+    display: inline-flex; align-items: center; gap: 5px; user-select: none;
+    transition: all 0.15s;
+  }
+  .chip input { margin: 0; accent-color: var(--accent); cursor: pointer; }
+  .lang-select { font-weight: 550; padding: 0 8px; background: var(--surface-2); }
+
+  /* Progress Bar */
+  .progress-wrap {
+    display: none; padding: 10px 18px; background: #fff;
+    border-bottom: 1px solid var(--border); flex-shrink: 0;
+  }
+  .progress-wrap.active { display: block; }
+  .progress-top {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 6px; font-size: 12.5px; gap: 10px;
+  }
+  .progress-stage { font-weight: 600; color: var(--accent); }
+  .progress-detail { color: var(--muted); margin-inline-start: 8px; }
+  .progress-track { width: 100%; height: 6px; border-radius: 999px; background: #e5e7eb; overflow: hidden; }
+  .progress-fill {
+    height: 100%; width: 0%; border-radius: 999px;
+    background: linear-gradient(90deg, #0071e3, #34c759);
+    transition: width 0.35s ease;
+  }
+
+  /* Main Workspace */
+  .main {
+    flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 14px;
+    padding: 14px 18px 10px; min-height: 0; overflow: hidden;
+  }
+  .card {
+    display: flex; flex-direction: column; min-height: 0;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden;
+    position: relative;
+  }
+  .card.dragover::after {
+    content: attr(data-drop-label);
+    position: absolute; inset: 8px; border-radius: 10px;
+    border: 2px dashed var(--accent); background: rgba(0,113,227,0.08);
+    display: flex; align-items: center; justify-content: center; text-align: center; padding: 16px;
+    font-size: 14.5px; font-weight: 600; color: var(--accent); z-index: 10;
+  }
+  .card-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 10px 14px; border-bottom: 1px solid var(--border);
+    background: var(--surface-2); flex-shrink: 0; flex-wrap: wrap;
+  }
+  .card-title { font-weight: 600; font-size: 13.5px; display: flex; align-items: center; gap: 8px; }
+  .meta-tag {
+    font-size: 11.5px; color: var(--muted); font-weight: 500;
+    padding: 2px 7px; border-radius: 6px; background: #ededf0;
+  }
+  .btn-group { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  button {
+    font-family: inherit; font-size: 12.5px; font-weight: 550;
+    border-radius: 8px; border: 1px solid var(--border-strong);
+    background: #fff; color: var(--text); padding: 5px 10px;
+    cursor: pointer; transition: all 0.15s; display: inline-flex; align-items: center; gap: 5px;
+  }
+  button:hover:not(:disabled) { background: #f2f2f7; }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+  button.primary {
+    background: var(--accent); border-color: var(--accent); color: #fff;
+    padding: 7px 15px; font-size: 13px; font-weight: 600;
+    box-shadow: 0 1px 3px rgba(0,113,227,0.3);
+  }
+  button.primary:hover:not(:disabled) { background: var(--accent-hover); }
+  button.danger { color: var(--red); border-color: #fecaca; background: #fff; }
+  button.danger:hover:not(:disabled) { background: var(--red-bg); }
+  button.subtle { border-color: transparent; background: transparent; color: var(--muted); padding: 4px 8px; }
+  button.subtle:hover:not(:disabled) { background: #ededf0; color: var(--text); }
+
+  /* PDF Freeze Strip */
+  .freeze-strip {
+    display: none; padding: 7px 14px; background: #f0f9ff;
+    border-bottom: 1px solid #bae6fd; font-size: 12px;
+    gap: 6px; flex-wrap: wrap; align-items: center; flex-shrink: 0;
+  }
+  .freeze-strip.active { display: flex; }
+  .blk-pill {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 2px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 550;
+    cursor: pointer; border: 1px solid var(--border-strong); background: #fff;
+  }
+  .blk-pill.frozen { background: var(--green-bg); border-color: #86efac; color: #166534; }
+  .blk-pill.cyan { background: #e0f2fe; border-color: #7dd3fc; color: #075985; }
+  .blk-pill.purple { background: var(--purple-bg); border-color: #c4b5fd; color: #5b21b6; }
+
+  textarea {
+    flex: 1; width: 100%; border: none; outline: none; resize: none;
+    padding: 14px 16px; font-family: inherit; font-size: 13.8px; line-height: 1.65;
+    color: var(--text); background: transparent; overflow-y: auto;
+    unicode-bidi: plaintext;
+  }
+  textarea::placeholder { color: #a1a1aa; }
+
+  .card-foot {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 9px 14px; border-top: 1px solid var(--border);
+    background: var(--surface-2); flex-shrink: 0; flex-wrap: wrap;
+  }
+
+  /* Summary Metrics Bar */
+  .score-banner {
+    display: none; padding: 8px 14px; border-bottom: 1px solid var(--border);
+    background: #fcfcfd; gap: 7px; flex-wrap: wrap; align-items: center; flex-shrink: 0;
+  }
+  .score-banner.active { display: flex; }
+  .metric-badge {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 3px 9px; border-radius: 7px; font-size: 12px; font-weight: 600;
+    border: 1px solid var(--border); background: #fff;
+  }
+  .metric-badge.good { background: var(--green-bg); border-color: #86efac; color: #15803d; }
+  .metric-badge.warn { background: var(--amber-bg); border-color: #fde68a; color: #b45309; }
+  .metric-badge.bad { background: var(--red-bg); border-color: #fecaca; color: #b91c1c; }
+
+  /* Bottom Inspector */
+  .inspector {
+    height: 196px; flex-shrink: 0; margin: 0 18px 14px;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); box-shadow: var(--shadow);
+    display: flex; flex-direction: column; overflow: hidden;
+  }
+  .tabs {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 14px; border-bottom: 1px solid var(--border);
+    background: var(--surface-2); flex-shrink: 0; height: 34px; gap: 8px;
+  }
+  .tab-list { display: flex; gap: 4px; height: 100%; align-items: center; }
+  .tab-btn {
+    border: none; background: transparent; padding: 4px 10px; border-radius: 6px;
+    font-size: 12px; font-weight: 600; color: var(--muted);
+  }
+  .tab-btn.active { background: #e8f1fc; color: var(--accent); }
+  .tab-body { flex: 1; overflow-y: auto; padding: 10px 14px; font-size: 12.5px; }
+
+  .grid-scores { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; }
+  .sc-item { border: 1px solid var(--border); border-radius: 8px; padding: 7px 10px; background: var(--surface-2); }
+  .sc-row { display: flex; justify-content: space-between; align-items: center; font-weight: 600; margin-bottom: 4px; gap: 6px; }
+  .bar { height: 5px; border-radius: 99px; background: #e5e7eb; overflow: hidden; margin: 4px 0; }
+  .bar > div { height: 100%; border-radius: 99px; }
+  .sc-sub { font-size: 11.5px; color: var(--muted); display: flex; justify-content: space-between; gap: 6px; }
+
+  .cand-group { margin-bottom: 10px; }
+  .cand-group-title { font-weight: 650; margin-bottom: 5px; font-size: 12.5px; color: var(--text); }
+  .cand-row {
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 10px;
+    padding: 7px 10px; border: 1px solid var(--border); border-radius: 8px;
+    margin-bottom: 5px; cursor: pointer; background: #fff; transition: border-color 0.15s;
+  }
+  .cand-row:hover { border-color: var(--accent); background: #f8fbff; }
+  .cand-row.selected { border-color: var(--accent); background: #eff6ff; }
+  .cand-preview { flex: 1; font-size: 12px; color: #374151; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; unicode-bidi: plaintext; }
+  .cand-stats { flex-shrink: 0; text-align: end; font-size: 11.5px; color: var(--muted); white-space: nowrap; }
+
+  .empty-hint { color: var(--muted); padding: 24px 0; text-align: center; font-size: 12.5px; }
+
+  /* Hardware & Model Modal */
+  .modal-backdrop {
+    display: none; position: fixed; inset: 0; z-index: 900;
+    background: rgba(15, 23, 42, 0.42); backdrop-filter: blur(4px);
+    align-items: center; justify-content: center; padding: 20px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    width: 100%; max-width: 740px; max-height: 88vh; overflow-y: auto;
+    background: #fff; border-radius: 16px; border: 1px solid var(--border);
+    box-shadow: 0 20px 50px rgba(0,0,0,0.22); display: flex; flex-direction: column;
+  }
+  .modal-head {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 18px; border-bottom: 1px solid var(--border); background: var(--surface-2);
+  }
+  .modal-head h2 { margin: 0; font-size: 15px; font-weight: 650; }
+  .modal-body { padding: 16px 18px; display: flex; flex-direction: column; gap: 14px; }
+  .hw-banner {
+    padding: 10px 12px; border-radius: 10px; background: #f0f9ff; border: 1px solid #bae6fd;
+    font-size: 12.5px; color: #0c4a6e; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
+  }
+  .tier-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .tier-card {
+    border: 1.5px solid var(--border); border-radius: 10px; padding: 10px 11px;
+    cursor: pointer; background: #fff; transition: all 0.15s;
+  }
+  .tier-card:hover { border-color: var(--accent); background: #f8fbff; }
+  .tier-card.active { border-color: var(--accent); background: #eff6ff; box-shadow: 0 0 0 2px rgba(0,113,227,0.14); }
+  .tier-title { font-weight: 650; font-size: 13px; display: flex; justify-content: space-between; align-items: center; gap: 4px; }
+  .tier-badge { font-size: 10.5px; padding: 1px 6px; border-radius: 999px; background: #dbeafe; color: #1d4ed8; font-weight: 600; }
+  .tier-meta { font-size: 11.5px; color: var(--muted); margin-top: 4px; line-height: 1.45; }
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .field { display: flex; flex-direction: column; gap: 4px; }
+  .field label { font-size: 12px; font-weight: 600; color: var(--text); }
+  .field input, .field select {
+    height: 32px; border-radius: 8px; border: 1px solid var(--border-strong);
+    padding: 0 9px; font-size: 12.5px; font-family: inherit; width: 100%;
+  }
+  .pull-box {
+    display: none; padding: 10px 12px; border-radius: 10px;
+    background: #fafafa; border: 1px solid var(--border); font-size: 12px;
+  }
+  .pull-box.active { display: block; }
+  .modal-foot {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 12px 18px; border-top: 1px solid var(--border); background: var(--surface-2); flex-wrap: wrap;
+  }
+
+  /* Toast */
+  .toast {
+    position: fixed; bottom: 20px; inset-inline-end: 24px; z-index: 999;
+    background: rgba(29,29,31,0.92); color: #fff; padding: 9px 15px;
+    border-radius: 10px; font-size: 12.5px; font-weight: 500;
+    opacity: 0; transform: translateY(8px); pointer-events: none;
+    transition: all 0.2s; box-shadow: 0 4px 16px rgba(0,0,0,0.18);
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand">
+      <div class="logo">HP</div>
+      <div>
+        <h1>HumanProse Studio</h1>
+        <div class="sub" id="brandSub" data-i18n="brandSubDefault"></div>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <span class="pill-status" id="engineStatus" onclick="openModelModal()">
+        <span class="dot" id="statusDot"></span>
+        <span id="statusText" data-i18n="checkingModel"></span>
+      </span>
+      <button id="btnStartOllama" style="display:none;" onclick="startOllama()" data-i18n="btnStartOllama"></button>
+      <button id="btnModels" onclick="openModelModal()" data-i18n="btnModels"></button>
+
+      <select id="modeSelect">
+        <option value="standard" selected data-i18n="modeStandard"></option>
+        <option value="cascade" data-i18n="modeCascade"></option>
+      </select>
+
+      <select id="samplesSelect">
+        <option value="2" data-i18n="samples2"></option>
+        <option value="3" selected data-i18n="samples3"></option>
+        <option value="4" data-i18n="samples4"></option>
+      </select>
+
+      <label class="chip" data-i18n-title="chkRescueTitle">
+        <input type="checkbox" id="chkRescue" checked /> <span data-i18n="chkRescue"></span>
+      </label>
+      <label class="chip" data-i18n-title="chkUKTitle">
+        <input type="checkbox" id="chkUK" checked /> <span data-i18n="chkUK"></span>
+      </label>
+
+      <select id="langSelect" class="lang-select" aria-label="Language" onchange="switchLanguage(this.value)"></select>
+    </div>
+  </header>
+
+  <div class="progress-wrap" id="progressWrap">
+    <div class="progress-top">
+      <div>
+        <span class="progress-stage" id="progStage" data-i18n="progPreparing"></span>
+        <span class="progress-detail" id="progDetail"></span>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <span id="progTimer" style="color:var(--muted);font-variant-numeric:tabular-nums;">0s</span>
+        <button class="danger" id="btnCancel" onclick="cancelJob()" data-i18n="btnStop"></button>
+      </div>
+    </div>
+    <div class="progress-track"><div class="progress-fill" id="progFill"></div></div>
+  </div>
+
+  <main class="main">
+    <!-- Left Input Pane -->
+    <section class="card" id="inputCard" data-drop-label="">
+      <div class="card-head">
+        <div class="card-title">
+          <span data-i18n="inputTitle"></span>
+          <span class="meta-tag" id="inWords"></span>
+        </div>
+        <div class="btn-group">
+          <input type="file" id="fileInput" accept=".txt,.md,.docx,.pdf" style="display:none" onchange="handleFilePick(this.files[0])" />
+          <button onclick="document.getElementById('fileInput').click()" data-i18n="btnImport"></button>
+          <button class="subtle" onclick="clearInput()" data-i18n="btnClear"></button>
+        </div>
+      </div>
+
+      <div class="freeze-strip" id="freezeStrip"></div>
+
+      <textarea id="inputText" dir="auto" data-i18n-placeholder="inputPlaceholder"></textarea>
+
+      <div class="card-foot">
+        <span style="font-size:12px;color:var(--muted);" id="importHint" data-i18n="importHintDefault"></span>
+        <div class="btn-group">
+          <button id="btnJudge" onclick="runJudgeOnly()" data-i18n="btnJudge"></button>
+          <button class="primary" id="btnHumanize" onclick="startHumanize()" data-i18n="btnRun"></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right Output Pane -->
+    <section class="card">
+      <div class="card-head">
+        <div class="card-title">
+          <span data-i18n="outputTitle"></span>
+          <span class="meta-tag" id="outWords"></span>
+        </div>
+        <div class="btn-group">
+          <button id="btnRejudge" onclick="rejudgeOutput()" disabled data-i18n="btnRejudge" data-i18n-title="btnRejudgeTitle"></button>
+          <button id="btnCopy" onclick="copyOutput()" disabled data-i18n="btnCopy"></button>
+          <button id="btnExportTxt" onclick="exportTxt()" disabled data-i18n="btnExportTxt"></button>
+          <button id="btnExportDocx" onclick="exportDocx()" disabled data-i18n="btnExportDocx"></button>
+        </div>
+      </div>
+
+      <div class="score-banner" id="scoreBanner"></div>
+
+      <textarea id="outputText" dir="auto" data-i18n-placeholder="outputPlaceholder"></textarea>
+
+      <div class="card-foot">
+        <span style="font-size:12px;color:var(--muted);" id="outHint" data-i18n="outHintReady"></span>
+        <span style="font-size:11.5px;color:var(--muted);" data-i18n="outFooterNote"></span>
+      </div>
+    </section>
+  </main>
+
+  <!-- Bottom Inspector -->
+  <section class="inspector">
+    <div class="tabs">
+      <div class="tab-list">
+        <button class="tab-btn active" data-tab="scores" onclick="switchTab('scores')" data-i18n="tabScores"></button>
+        <button class="tab-btn" data-tab="cands" onclick="switchTab('cands')" data-i18n="tabCands"></button>
+        <button class="tab-btn" data-tab="lock" onclick="switchTab('lock')" data-i18n="tabLock"></button>
+      </div>
+      <span style="font-size:11.5px;color:var(--muted);" id="inspectorNote" data-i18n="inspectorNote"></span>
+    </div>
+    <div class="tab-body" id="tabBody"></div>
+  </section>
+</div>
+
+<!-- Hardware & Model Modal -->
+<div class="modal-backdrop" id="modelModal" onclick="if(event.target===this) closeModelModal()">
+  <div class="modal">
+    <div class="modal-head">
+      <h2 data-i18n="modalTitle"></h2>
+      <button class="subtle" onclick="closeModelModal()" data-i18n="btnClose"></button>
+    </div>
+    <div class="modal-body">
+      <div class="hw-banner" id="hwBanner" data-i18n="hwProbing"></div>
+
+      <div>
+        <div style="font-size:12px;font-weight:650;margin-bottom:6px;color:var(--muted);" data-i18n="tierSectionHint"></div>
+        <div class="tier-grid" id="tierGrid"></div>
+      </div>
+
+      <div class="form-grid">
+        <div class="field">
+          <label for="cfgHumanizer" data-i18n="lblHumanizer"></label>
+          <input id="cfgHumanizer" dir="ltr" list="installedModelsList" placeholder="hf.co/abacusai/Smaug-Humanizer-GGUF:Q4_K_M" />
+          <datalist id="installedModelsList"></datalist>
+          <span id="cfgVerifyHint" style="font-size:11px;color:var(--muted);"></span>
+        </div>
+        <div class="field">
+          <label for="cfgReorder" data-i18n="lblReorder"></label>
+          <input id="cfgReorder" dir="ltr" list="installedModelsList" placeholder="qwen3.5:4b" />
+        </div>
+        <div class="field">
+          <label for="cfgEmbed" data-i18n="lblEmbed"></label>
+          <input id="cfgEmbed" dir="ltr" list="installedModelsList" placeholder="qwen3-embedding:0.6b" />
+        </div>
+        <div class="field">
+          <label for="cfgDevice" data-i18n="lblDevice"></label>
+          <select id="cfgDevice">
+            <option value="auto" data-i18n="devAuto"></option>
+            <option value="cpu" data-i18n="devCpu"></option>
+            <option value="cuda" data-i18n="devCuda"></option>
+          </select>
+        </div>
+      </div>
+
+      <div class="pull-box" id="pullBox">
+        <div style="display:flex;justify-content:space-between;margin-bottom:5px;">
+          <span id="pullDetail" style="font-weight:550;color:var(--accent);"></span>
+          <span id="pullPct" style="font-variant-numeric:tabular-nums;">0%</span>
+        </div>
+        <div class="progress-track"><div class="progress-fill" id="pullFill" style="width:0%"></div></div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+        <button id="btnPullMissing" onclick="pullSelectedModels()" data-i18n="btnPullMissing"></button>
+        <span id="installedSummary" style="font-size:11.5px;color:var(--muted);"></span>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button onclick="closeModelModal()" data-i18n="btnCancel"></button>
+        <button class="primary" onclick="saveModelConfig()" data-i18n="btnSaveApply"></button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const { LANG_META, t, setLang, getLang } = window.HP_I18N;
+
+const state = {
+  busy: false,
+  jobId: null,
+  pollInt: null,
+  timerInt: null,
+  startTs: 0,
+  docxId: null,
+  importedFilename: null,
+  importedBlocks: null,
+  lastResult: null,
+  lastJudge: null,
+  lastJudgeIsOutput: false,
+  lastHealth: null,
+  activeTab: 'scores',
+  hwCache: null,
+  selectedTierId: 'balanced',
+  pullPoll: null,
+};
+
+const $ = (id) => document.getElementById(id);
+
+function escapeHtml(s) {
+  return String(s || '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+}
+
+function toast(msg, ms = 2600) {
+  const el = $('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.classList.remove('show'), ms);
+}
+
+function countWords(s) {
+  const m = (s || '').trim().match(/\S+/g);
+  return m ? m.length : 0;
+}
+
+function updateWordCounts() {
+  $('inWords').textContent = t('wordsUnit', { n: countWords($('inputText').value) });
+  const ow = countWords($('outputText').value);
+  $('outWords').textContent = t('wordsUnit', { n: ow });
+  const hasOut = ow > 0;
+  $('btnCopy').disabled = !hasOut;
+  $('btnExportTxt').disabled = !hasOut;
+  $('btnExportDocx').disabled = !hasOut;
+  $('btnRejudge').disabled = !hasOut || state.busy;
+}
+
+function localizeVerdict(vd, fullSc, totalErrors) {
+  if (totalErrors > 0) return { level: 'high_risk', label: t('verdictLockErr', { n: totalErrors }) };
+  if (vd && vd.level === 'pass') return { level: 'pass', label: t('verdictPass') };
+  if (fullSc && fullSc.vanguard_ai <= 0.15 && totalErrors === 0) {
+    return { level: 'borderline', label: t('verdictVangLow', { v: (fullSc.vanguard_ai * 100).toFixed(1) }) };
+  }
+  if (vd && vd.level === 'borderline') return { level: 'borderline', label: t('verdictBorderline') };
+  return { level: 'high_risk', label: t('verdictHighRisk') };
+}
+
+function applyI18n() {
+  document.title = t('pageTitle');
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    const key = el.getAttribute('data-i18n');
+    if (key) el.textContent = t(key);
+  });
+  document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+    const key = el.getAttribute('data-i18n-placeholder');
+    if (key) el.setAttribute('placeholder', t(key));
+  });
+  document.querySelectorAll('[data-i18n-title]').forEach(el => {
+    const key = el.getAttribute('data-i18n-title');
+    if (key) el.setAttribute('title', t(key));
+  });
+  $('inputCard').setAttribute('data-drop-label', t('dropOverlay'));
+  updateWordCounts();
+  renderHealthUI(state.lastHealth);
+  if (state.importedBlocks) renderFreezeStrip();
+  if (state.lastResult) renderBannerFromResult(state.lastResult);
+  else if (state.lastJudge) renderBannerFromJudge(state.lastJudge, state.lastJudgeIsOutput);
+  renderTab();
+  if ($('modelModal').classList.contains('open') && state.hwCache) {
+    renderModalContent();
+  }
+}
+
+function initLanguageSelector() {
+  const sel = $('langSelect');
+  sel.innerHTML = LANG_META.map(item => `<option value="${item.code}">${item.label}</option>`).join('');
+  const cur = setLang(getLang());
+  sel.value = cur;
+  applyI18n();
+}
+
+function switchLanguage(code) {
+  setLang(code);
+  applyI18n();
+}
+
+$('inputText').addEventListener('input', updateWordCounts);
+$('outputText').addEventListener('input', updateWordCounts);
+
+function renderHealthUI(d) {
+  if (!d) return;
+  const ol = d.ollama || {};
+  const cfg = ol.active_config || {};
+  const shortM = (cfg.humanizer_model || 'Smaug').split('/').pop().replace('-GGUF', '');
+  const dot = $('statusDot');
+  const txt = $('statusText');
+  if (ol.running && ol.smaug_ready) {
+    dot.className = 'dot ok';
+    txt.textContent = t('modelReady', { model: shortM });
+    $('btnStartOllama').style.display = 'none';
+  } else if (ol.running) {
+    dot.className = 'dot warn';
+    txt.textContent = t('modelMissing', { model: shortM });
+    $('btnStartOllama').style.display = 'none';
+  } else {
+    dot.className = 'dot err';
+    txt.textContent = t('ollamaStopped');
+    $('btnStartOllama').style.display = 'inline-flex';
+  }
+  if (d.hardware && cfg.humanizer_model) {
+    $('brandSub').textContent = t('brandSubLive', { model: shortM, accel: d.hardware.accelerator_summary });
+  }
+}
+
+async function checkHealth() {
+  try {
+    const r = await fetch('/api/health', { cache: 'no-store' });
+    const d = await r.json();
+    state.lastHealth = d;
+    renderHealthUI(d);
+  } catch (e) {
+    $('statusDot').className = 'dot err';
+    $('statusText').textContent = t('backendOffline');
+  }
+}
+
+async function startOllama() {
+  $('statusText').textContent = t('startingOllama');
+  await fetch('/api/start-ollama', { method: 'POST' });
+  await checkHealth();
+}
+
+function setBusy(busy) {
+  state.busy = busy;
+  $('btnHumanize').disabled = busy;
+  $('btnJudge').disabled = busy;
+  $('btnRejudge').disabled = busy || countWords($('outputText').value) === 0;
+  $('progressWrap').classList.toggle('active', busy);
+  if (busy) {
+    state.startTs = Date.now();
+    $('progTimer').textContent = '0s';
+    clearInterval(state.timerInt);
+    state.timerInt = setInterval(() => {
+      $('progTimer').textContent = `${Math.floor((Date.now() - state.startTs) / 1000)}s`;
+    }, 500);
+  } else {
+    clearInterval(state.timerInt);
+  }
+}
+
+function clearInput() {
+  $('inputText').value = '';
+  state.importedBlocks = null;
+  state.docxId = null;
+  state.importedFilename = null;
+  $('freezeStrip').classList.remove('active');
+  $('freezeStrip').innerHTML = '';
+  $('importHint').textContent = t('importHintDefault');
+  updateWordCounts();
+}
+
+function renderFreezeStrip() {
+  const strip = $('freezeStrip');
+  if (!state.importedBlocks || state.importedBlocks.length === 0) {
+    strip.classList.remove('active');
+    return;
+  }
+  strip.classList.add('active');
+  const frozenCnt = state.importedBlocks.filter(b => b.frozen).length;
+  const activeCnt = state.importedBlocks.length - frozenCnt;
+  let html = `<span style="font-weight:600;color:#0369a1;">${escapeHtml(t('freezeLabel', { frozen: frozenCnt, active: activeCnt }))}</span>`;
+  state.importedBlocks.forEach((b, i) => {
+    const cls = b.frozen ? 'frozen' : (b.report_status === 'PURPLE_PARAPHRASED' ? 'purple' : 'cyan');
+    const icon = b.frozen ? '🔒' : (b.report_status === 'PURPLE_PARAPHRASED' ? '🟣' : '🔵');
+    const lbl = b.frozen ? t('freezeLocked', { n: i + 1 }) : t('freezeActive', { n: i + 1 });
+    html += `<span class="blk-pill ${cls}" onclick="toggleFreeze(${i})" title="${escapeHtml(t('freezePillTitle'))}">${icon} ${escapeHtml(lbl)}</span>`;
+  });
+  strip.innerHTML = html;
+}
+
+function toggleFreeze(idx) {
+  if (!state.importedBlocks || !state.importedBlocks[idx]) return;
+  state.importedBlocks[idx].frozen = !state.importedBlocks[idx].frozen;
+  renderFreezeStrip();
+}
+
+async function handleFilePick(file) {
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = async () => {
+    const b64 = reader.result.split(',')[1];
+    toast(`${file.name}...`);
+    try {
+      const r = await fetch('/api/import-file', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ filename: file.name, content_b64: b64 }),
+      });
+      const d = await r.json();
+      if (!r.ok) { toast(d.error || 'Import failed', 4000); return; }
+      $('inputText').value = d.text || '';
+      state.importedFilename = d.filename;
+      state.docxId = d.docx_id || null;
+      if (d.kind === 'report_pdf') {
+        state.importedBlocks = d.blocks;
+        renderFreezeStrip();
+        const hl = d.meta?.headline_ai_pct ?? '?';
+        const fr = d.stats?.frozen_clean_blocks ?? 0;
+        const fl = d.stats?.flagged_blocks ?? 0;
+        const msg = t('hintPdfImported', { hl, fr, fl });
+        $('importHint').textContent = msg;
+        toast(msg, 3500);
+      } else {
+        state.importedBlocks = d.blocks && d.blocks.length > 1 ? d.blocks : null;
+        if (state.importedBlocks) renderFreezeStrip(); else $('freezeStrip').classList.remove('active');
+        const msg = t('hintFileImported', { f: d.filename, docxNote: d.docx_id ? t('hintDocxStyle') : '' });
+        $('importHint').textContent = msg;
+        toast(msg);
+      }
+      updateWordCounts();
+    } catch (e) {
+      toast(e.message, 4000);
+    }
+  };
+  reader.readAsDataURL(file);
+}
+
+const inCard = $('inputCard');
+['dragenter', 'dragover'].forEach(ev => inCard.addEventListener(ev, e => { e.preventDefault(); inCard.classList.add('dragover'); }));
+['dragleave', 'drop'].forEach(ev => inCard.addEventListener(ev, e => { e.preventDefault(); inCard.classList.remove('dragover'); }));
+inCard.addEventListener('drop', e => {
+  const f = e.dataTransfer?.files?.[0];
+  if (f) handleFilePick(f);
+});
+
+async function getCurrentBlocks() {
+  const raw = $('inputText').value.trim();
+  if (!raw) return [];
+  const r = await fetch('/api/parse-text', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ text: raw }),
+  });
+  const d = await r.json();
+  const blocks = d.blocks || [];
+  if (state.importedBlocks && state.importedBlocks.length === blocks.length) {
+    blocks.forEach((b, i) => { b.frozen = !!state.importedBlocks[i].frozen; });
+  }
+  return blocks;
+}
+
+async function runJudgeOnly() {
+  const text = $('inputText').value.trim();
+  if (!text) { toast(t('toastNeedInput')); return; }
+  setBusy(true);
+  $('progStage').textContent = t('progJudging');
+  $('progDetail').textContent = t('progJudgingDetail');
+  $('progFill').style.width = '55%';
+  $('btnCancel').style.display = 'none';
+  try {
+    const r = await fetch('/api/judge', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text, use_binoculars: false, uk_spelling: $('chkUK').checked }),
+    });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error || 'Judge failed');
+    state.lastJudge = d;
+    state.lastJudgeIsOutput = false;
+    state.lastResult = null;
+    renderBannerFromJudge(d, false);
+    switchTab('scores');
+    toast(t('toastJudgeDone'));
+  } catch (e) {
+    toast(e.message, 4000);
+  } finally {
+    $('btnCancel').style.display = 'inline-flex';
+    setBusy(false);
+  }
+}
+
+async function rejudgeOutput() {
+  const outTxt = $('outputText').value.trim();
+  const inTxt = $('inputText').value.trim();
+  if (!outTxt) return;
+  setBusy(true);
+  $('progStage').textContent = t('progRejudging');
+  $('progDetail').textContent = t('progRejudgingDetail');
+  $('progFill').style.width = '60%';
+  $('btnCancel').style.display = 'none';
+  try {
+    const r = await fetch('/api/judge', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        text: outTxt,
+        original_text: inTxt,
+        use_binoculars: false,
+        uk_spelling: $('chkUK').checked,
+      }),
+    });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error || 'Re-check failed');
+    if (state.lastResult) {
+      state.lastResult.after = {
+        full_document: d.full_document,
+        body_only: d.body_only || d.full_document,
+        per_section: d.per_section,
+        pair_windows: d.pair_windows,
+      };
+      if (d.verdict) state.lastResult.verdict = d.verdict;
+      if (d.entity_lock) state.lastResult.entity_lock = d.entity_lock;
+      renderBannerFromResult(state.lastResult);
+    } else {
+      state.lastJudge = d;
+      state.lastJudgeIsOutput = true;
+      renderBannerFromJudge(d, true);
+    }
+    renderTab();
+    toast(t('toastRejudgeDone'));
+  } catch (e) {
+    toast(e.message, 4000);
+  } finally {
+    $('btnCancel').style.display = 'inline-flex';
+    setBusy(false);
+  }
+}
+
+async function startHumanize() {
+  const raw = $('inputText').value.trim();
+  if (!raw) { toast(t('toastNeedInput')); return; }
+  const blocks = await getCurrentBlocks();
+  if (!blocks.length) { toast(t('toastNoBlocks')); return; }
+
+  setBusy(true);
+  $('progStage').textContent = t('progInit');
+  $('progDetail').textContent = t('progInitDetail', { n: blocks.length });
+  $('progFill').style.width = '4%';
+
+  try {
+    const r = await fetch('/api/humanize/start', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        text: raw,
+        blocks,
+        mode: $('modeSelect').value,
+        samples: parseInt($('samplesSelect').value, 10),
+        auto_rescue: $('chkRescue').checked,
+        uk_spelling: $('chkUK').checked,
+        use_binoculars: false,
+      }),
+    });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error || 'Start failed');
+
+    state.jobId = d.job_id;
+    let pollErrors = 0;
+    const stopPolling = () => {
+      if (state.pollInt) { clearInterval(state.pollInt); state.pollInt = null; }
+    };
+    const handleTerminal = (st) => {
+      stopPolling();
+      if (st.status === 'done' && st.result) {
+        $('progFill').style.width = '100%';
+        setBusy(false);
+        const res = st.result;
+        state.lastResult = res;
+        state.lastJudge = null;
+        $('outputText').value = res.output_text || '';
+        $('outHint').textContent = `${res.mode_used || ''} · ${res.elapsed_sec}s`;
+        updateWordCounts();
+        renderBannerFromResult(res);
+        switchTab('scores');
+        toast(t('toastRunDone', { s: res.elapsed_sec }), 3500);
+      } else if (st.status === 'cancelled') {
+        setBusy(false);
+        toast(t('toastCancelled'));
+      } else if (st.status === 'error') {
+        setBusy(false);
+        toast(st.error || 'Error', 5000);
+      }
+    };
+    const pollOnce = async () => {
+      if (!state.jobId || !state.busy) { stopPolling(); return; }
+      try {
+        const sr = await fetch(`/api/jobs/${state.jobId}/status`, { cache: 'no-store' });
+        if (!sr.ok) throw new Error(`HTTP ${sr.status}`);
+        const st = await sr.json();
+        pollErrors = 0;
+        if (st.progress) {
+          $('progStage').textContent = st.progress.stage || t('progPreparing');
+          $('progDetail').textContent = st.progress.detail || '';
+          if (typeof st.progress.pct === 'number') $('progFill').style.width = `${st.progress.pct}%`;
+        }
+        if (st.status === 'done' || st.status === 'error' || st.status === 'cancelled') {
+          handleTerminal(st);
+        }
+      } catch (err) {
+        pollErrors += 1;
+        if (pollErrors >= 15) {
+          stopPolling();
+          setBusy(false);
+          toast(t('toastConnLost'), 4000);
+        }
+      }
+    };
+    state.pollInt = setInterval(pollOnce, 1000);
+    pollOnce();
+  } catch (e) {
+    setBusy(false);
+    toast(e.message, 4000);
+  }
+}
+
+async function cancelJob() {
+  if (!state.jobId) return;
+  await fetch(`/api/jobs/${state.jobId}/cancel`, { method: 'POST' });
+  $('progDetail').textContent = t('progCancelling');
+}
+
+function badgeClass(val, goodMax, warnMax) {
+  return val <= goodMax ? 'good' : (val <= warnMax ? 'warn' : 'bad');
+}
+
+function renderBannerFromJudge(d, isOutput) {
+  const b = $('scoreBanner');
+  b.classList.add('active');
+  const fd = d.full_document;
+  const bo = d.body_only || fd;
+  const errs = d.entity_lock ? d.entity_lock.total_errors : 0;
+  const vCls = badgeClass(fd.vanguard_ai, 0.25, 0.55);
+  const hCls = badgeClass(fd.tropa_ai, 0.25, 0.55);
+  let html = '';
+  if (d.verdict && isOutput) {
+    const loc = localizeVerdict(d.verdict, fd, errs);
+    const vdCls = loc.level === 'pass' ? 'good' : (loc.level === 'borderline' ? 'warn' : 'bad');
+    const vdIcon = loc.level === 'pass' ? '✅' : (loc.level === 'borderline' ? '⚠️' : '🔴');
+    html += `<span class="metric-badge ${vdCls}">${vdIcon} ${escapeHtml(loc.label)}</span>`;
+  } else {
+    html += `<span class="metric-badge">${escapeHtml(isOutput ? t('badgeRejudge') : t('badgeDiag'))}</span>`;
+  }
+  html += `
+    <span class="metric-badge ${vCls}">Vanguard AI: ${(fd.vanguard_ai*100).toFixed(1)}%</span>
+    <span class="metric-badge ${hCls}">${escapeHtml(t('metricTropaHuman'))}: ${(fd.tropa_human*100).toFixed(1)}%</span>
+    <span class="metric-badge ${badgeClass(bo.tropa_ai, 0.35, 0.60)}">${escapeHtml(t('metricBodyHuman'))}: ${(bo.tropa_human*100).toFixed(1)}%</span>
+    <span class="metric-badge ${badgeClass(fd.tropa_humanized, 0.20, 0.50)}">${escapeHtml(t('metricTrace'))}: ${(fd.tropa_humanized*100).toFixed(1)}%</span>
+  `;
+  if (d.entity_lock) {
+    html += `<span class="metric-badge ${errs === 0 ? 'good' : 'bad'}">${escapeHtml(t('metricLock', { e: errs, w: d.entity_lock.total_warnings }))}</span>`;
+  }
+  b.innerHTML = html;
+}
+
+function renderBannerFromResult(res) {
+  const b = $('scoreBanner');
+  b.classList.add('active');
+  const bf = res.before.full_document;
+  const af = res.after.full_document;
+  const bo = res.after.body_only || af;
+  const errs = res.entity_lock.total_errors;
+  const warns = res.entity_lock.total_warnings;
+  const loc = localizeVerdict(res.verdict, af, errs);
+  const vdCls = loc.level === 'pass' ? 'good' : (loc.level === 'borderline' ? 'warn' : 'bad');
+  const vdIcon = loc.level === 'pass' ? '✅' : (loc.level === 'borderline' ? '⚠️' : '🔴');
+  b.innerHTML = `
+    <span class="metric-badge ${vdCls}">${vdIcon} ${escapeHtml(loc.label)}</span>
+    <span class="metric-badge ${badgeClass(af.vanguard_ai, 0.25, 0.55)}">Vanguard: ${(bf.vanguard_ai*100).toFixed(0)}% → ${(af.vanguard_ai*100).toFixed(1)}%</span>
+    <span class="metric-badge ${badgeClass(af.tropa_ai, 0.25, 0.55)}">${escapeHtml(t('metricTropaHuman'))}: ${(bf.tropa_human*100).toFixed(0)}% → ${(af.tropa_human*100).toFixed(1)}%</span>
+    <span class="metric-badge ${badgeClass(bo.tropa_ai, 0.35, 0.60)}">${escapeHtml(t('metricBodyHuman'))}: ${(bo.tropa_human*100).toFixed(1)}%</span>
+    <span class="metric-badge ${badgeClass(af.tropa_humanized, 0.20, 0.50)}">${escapeHtml(t('metricTrace'))}: ${(af.tropa_humanized*100).toFixed(1)}%</span>
+    <span class="metric-badge ${errs === 0 ? 'good' : 'bad'}">${escapeHtml(t('metricLock', { e: errs, w: warns }))}</span>
+  `;
+}
+
+function switchTab(tab) {
+  state.activeTab = tab;
+  document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.toggle('active', btn.dataset.tab === tab));
+  renderTab();
+}
+
+function riskColor(r) {
+  return r <= 0.25 ? '#16a34a' : (r <= 0.48 ? '#d97706' : '#dc2626');
+}
+
+function renderTab() {
+  const body = $('tabBody');
+  const tab = state.activeTab;
+
+  if (tab === 'scores') {
+    const src = state.lastResult ? state.lastResult.after : state.lastJudge;
+    if (!src) {
+      body.innerHTML = `<div class="empty-hint">${escapeHtml(t('emptyScores'))}</div>`;
+      return;
+    }
+    let html = '<div class="grid-scores">';
+    (src.per_section || []).forEach((s, i) => {
+      const col = riskColor(s.risk);
+      const beforeS = state.lastResult?.before?.per_section?.[i];
+      const delta = beforeS ? ' ' + t('origRisk', { p: (beforeS.risk*100).toFixed(0) }) : '';
+      html += `
+        <div class="sc-item">
+          <div class="sc-row">
+            <span>${escapeHtml(t('secLabel', { n: i + 1 }) + delta)}</span>
+            <span style="color:${col}">${escapeHtml(t('riskLabel', { p: (s.risk*100).toFixed(1) }))}</span>
+          </div>
+          <div class="bar"><div style="width:${Math.max(4, Math.min(100, s.risk*100))}%;background:${col};"></div></div>
+          <div class="sc-sub">
+            <span>Vang: ${(s.vanguard_ai*100).toFixed(1)}%</span>
+            <span>${escapeHtml(t('subHuman'))}: ${(s.tropa_human*100).toFixed(1)}%</span>
+            <span>${escapeHtml(t('subTrace'))}: ${(s.tropa_humanized*100).toFixed(1)}%</span>
+          </div>
+        </div>`;
+    });
+    (src.pair_windows || []).forEach((w, i) => {
+      const col = riskColor(w.risk);
+      html += `
+        <div class="sc-item" style="background:#f8fafc;">
+          <div class="sc-row">
+            <span>${escapeHtml(t('winLabel', { a: i + 1, b: i + 2 }))}</span>
+            <span style="color:${col}">${escapeHtml(t('riskLabel', { p: (w.risk*100).toFixed(1) }))}</span>
+          </div>
+          <div class="bar"><div style="width:${Math.max(4, Math.min(100, w.risk*100))}%;background:${col};"></div></div>
+          <div class="sc-sub">
+            <span>Vang: ${(w.vanguard_ai*100).toFixed(1)}%</span>
+            <span>${escapeHtml(t('subHuman'))}: ${(w.tropa_human*100).toFixed(1)}%</span>
+            <span>${escapeHtml(t('subTrace'))}: ${(w.tropa_humanized*100).toFixed(1)}%</span>
+          </div>
+        </div>`;
+    });
+    html += '</div>';
+    body.innerHTML = html;
+    return;
+  }
+
+  if (tab === 'cands') {
+    if (!state.lastResult || !state.lastResult.alternatives) {
+      body.innerHTML = `<div class="empty-hint">${escapeHtml(t('emptyCands'))}</div>`;
+      return;
+    }
+    let html = '';
+    const alts = state.lastResult.alternatives;
+    if (alts.whole) {
+      const curFull = $('outputText').value.trim();
+      html += `<div class="cand-group"><div class="cand-group-title">${escapeHtml(t('candWholeTitle'))}</div>`;
+      alts.whole.forEach((c, ci) => {
+        const isSel = c.text.trim() === curFull;
+        const sc = c.scores;
+        html += `
+          <div class="cand-row ${isSel ? 'selected' : ''}" onclick="pickWholeAlternative(${ci})">
+            <div class="cand-preview"><strong>[${escapeHtml(c.tag)}]</strong> ${escapeHtml(c.text)}</div>
+            <div class="cand-stats">
+              <div>Vang <b>${(sc.vanguard_ai*100).toFixed(1)}%</b> · ${escapeHtml(t('subHuman'))} <b>${(sc.tropa_human*100).toFixed(1)}%</b></div>
+              <div>${escapeHtml(t('candSim'))} ${(c.cos_sim*100).toFixed(1)}% · ${escapeHtml(t('candLockErr'))} ${c.lock_errors}</div>
+            </div>
+          </div>`;
+      });
+      html += '</div>';
+      body.innerHTML = html;
+      return;
+    }
+    Object.keys(alts).sort((a,b) => Number(a) - Number(b)).forEach(k => {
+      const idx = Number(k);
+      const curTxt = state.lastResult.blocks[idx]?.text || '';
+      html += `<div class="cand-group"><div class="cand-group-title">${escapeHtml(t('candSecTitle', { n: idx + 1 }))}</div>`;
+      alts[k].forEach((c, ci) => {
+        const isSel = c.text.trim() === curTxt.trim();
+        const sc = c.scores;
+        html += `
+          <div class="cand-row ${isSel ? 'selected' : ''}" onclick="pickAlternative(${idx}, ${ci})">
+            <div class="cand-preview"><strong>[${escapeHtml(c.tag)}]</strong> ${escapeHtml(c.text)}</div>
+            <div class="cand-stats">
+              <div>Vang <b>${(sc.vanguard_ai*100).toFixed(1)}%</b> · ${escapeHtml(t('subHuman'))} <b>${(sc.tropa_human*100).toFixed(1)}%</b></div>
+              <div>${escapeHtml(t('candSim'))} ${(c.cos_sim*100).toFixed(1)}% · ${escapeHtml(t('candLockErr'))} ${c.lock_errors}</div>
+            </div>
+          </div>`;
+      });
+      html += '</div>';
+    });
+    body.innerHTML = html;
+    return;
+  }
+
+  if (tab === 'lock') {
+    const lock = state.lastResult?.entity_lock || state.lastJudge?.entity_lock;
+    if (!lock) {
+      body.innerHTML = `<div class="empty-hint">${escapeHtml(t('emptyLock'))}</div>`;
+      return;
+    }
+    let html = `<div style="margin-bottom:8px;font-weight:600;">${escapeHtml(t('lockSummary', { e: lock.total_errors, w: lock.total_warnings }))}</div>`;
+    (lock.per_section || []).forEach((s, i) => {
+      const ok = s.error_count === 0;
+      html += `<div class="sc-item" style="margin-bottom:6px;">
+        <div class="sc-row">
+          <span>${escapeHtml(t('secLabel', { n: i + 1 }))}</span>
+          <span style="color:${ok ? 'var(--green)' : 'var(--red)'}">${escapeHtml(ok ? t('lockPass') : t('lockFail', { e: s.error_count }))}</span>
+        </div>`;
+      if (s.issues && s.issues.length) {
+        s.issues.forEach(iss => {
+          html += `<div style="font-size:11.5px;color:${iss.severity==='ERROR'?'var(--red)':'var(--amber)'};">• [${escapeHtml(iss.severity)}] ${escapeHtml(iss.type)}: ${escapeHtml(iss.detail)}</div>`;
+        });
+      } else {
+        html += `<div style="font-size:11.5px;color:var(--muted);">${escapeHtml(t('lockAllClean'))}</div>`;
+      }
+      html += '</div>';
+    });
+    body.innerHTML = html;
+  }
+}
+
+function pickWholeAlternative(altIdx) {
+  const res = state.lastResult;
+  const chosen = res?.alternatives?.whole?.[altIdx];
+  if (!chosen) return;
+  $('outputText').value = chosen.text;
+  res.after.full_document = chosen.scores;
+  renderBannerFromResult(res);
+  updateWordCounts();
+  renderTab();
+  toast(t('toastSwitchedWhole', { tag: chosen.tag, v: (chosen.scores.vanguard_ai*100).toFixed(1), h: (chosen.scores.tropa_human*100).toFixed(1) }));
+}
+
+function pickAlternative(secIdx, altIdx) {
+  const res = state.lastResult;
+  if (!res || !res.alternatives?.[String(secIdx)]?.[altIdx]) return;
+  const chosen = res.alternatives[String(secIdx)][altIdx];
+  res.blocks[secIdx].text = chosen.text;
+  const parts = res.blocks.map(b => b.heading ? `${b.heading}\n${b.text}` : b.text);
+  $('outputText').value = parts.join('\n\n');
+  updateWordCounts();
+  renderTab();
+  toast(t('toastSwitchedSec', { n: secIdx + 1, tag: chosen.tag }));
+}
+
+async function copyOutput() {
+  const txt = $('outputText').value;
+  if (!txt) return;
+  try {
+    await navigator.clipboard.writeText(txt);
+    toast(t('toastCopied'));
+  } catch {
+    $('outputText').select();
+    document.execCommand('copy');
+    toast(t('toastCopied'));
+  }
+}
+
+function triggerSave(filename, b64Data, mime) {
+  if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.saveFile) {
+    window.webkit.messageHandlers.saveFile.postMessage({ filename, content_b64: b64Data });
+    return;
+  }
+  const bin = atob(b64Data);
+  const arr = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+  const blob = new Blob([arr], { type: mime });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+
+function exportTxt() {
+  const txt = $('outputText').value;
+  if (!txt) return;
+  const fname = state.importedFilename ? state.importedFilename.replace(/\.[^.]+$/, '') + '_HumanProse.txt' : 'HumanProse_Output.txt';
+  const b64 = btoa(unescape(encodeURIComponent(txt)));
+  triggerSave(fname, b64, 'text/plain;charset=utf-8');
+  toast(t('toastExportTxt', { f: fname }));
+}
+
+async function exportDocx() {
+  const txt = $('outputText').value.trim();
+  if (!txt) return;
+  const fname = state.importedFilename ? state.importedFilename.replace(/\.[^.]+$/, '') + '_HumanProse.docx' : 'HumanProse_Output.docx';
+  try {
+    const origBlocks = await getCurrentBlocks();
+    const r = await fetch('/api/export-docx', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        text: txt,
+        blocks: state.lastResult?.blocks || null,
+        original_blocks: origBlocks,
+        docx_id: state.docxId,
+        filename: fname,
+      }),
+    });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error || 'Export failed');
+    triggerSave(d.filename, d.content_b64, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+    toast(t('toastExportDocx', { f: d.filename, sha: d.sha256_12 }), 3500);
+  } catch (e) {
+    toast(e.message, 4000);
+  }
+}
+
+/* Hardware & Models Modal */
+function _updateVerifyHint() {
+  const m = ($('cfgHumanizer').value || '').toLowerCase();
+  const ok = m.includes('smaug-humanizer') || m.includes('jialinyyzz/humanizer');
+  const el = $('cfgVerifyHint');
+  if (!m) { el.textContent = ''; return; }
+  el.style.color = ok ? '#15803d' : '#b45309';
+  el.textContent = ok ? t('hintVerified') : t('hintCustom');
+}
+$('cfgHumanizer').addEventListener('input', _updateVerifyHint);
+
+function selectTierCard(tid) {
+  if (!state.hwCache?.tiers?.[tid]) return;
+  state.selectedTierId = tid;
+  const tier = state.hwCache.tiers[tid];
+  $('cfgHumanizer').value = tier.humanizer_model;
+  $('cfgReorder').value = tier.reorder_model;
+  $('cfgEmbed').value = tier.embed_model;
+  $('cfgDevice').value = tier.judge_device || 'auto';
+  _updateVerifyHint();
+  renderTierCards();
+}
+
+function renderTierCards() {
+  if (!state.hwCache) return;
+  const rec = state.hwCache.hardware.recommended_tier;
+  const noteKey = { lite: 'tierNoteLite', balanced: 'tierNoteBalanced', pro: 'tierNotePro' };
+  $('tierGrid').innerHTML = ['lite', 'balanced', 'pro'].map(tid => {
+    const tier = state.hwCache.tiers[tid];
+    const isRec = tid === rec;
+    const isAct = tid === state.selectedTierId;
+    return `<div class="tier-card ${isAct ? 'active' : ''}" onclick="selectTierCard('${tid}')">
+      <div class="tier-title">
+        <span>${tid.toUpperCase()} · ${tier.min_ram_gb}GB+</span>
+        ${isRec ? `<span class="tier-badge">${escapeHtml(t('tierBadgeRec'))}</span>` : ''}
+      </div>
+      <div class="tier-meta">
+        <div><strong>${escapeHtml(tier.humanizer_model.split('/').pop())}</strong> (~${tier.humanizer_size_gb} GB)</div>
+        <div style="margin-top:3px;">${escapeHtml(t(noteKey[tid]))}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderModalContent() {
+  const d = state.hwCache;
+  if (!d) return;
+  const hw = d.hardware;
+  const installed = d.ollama?.models || [];
+  $('hwBanner').innerHTML = `
+    <div><strong>${escapeHtml(t('hwDetected'))}</strong>${escapeHtml(hw.os)} (${escapeHtml(hw.arch)}) · ${escapeHtml(hw.cpu)} · <strong>${escapeHtml(hw.accelerator_summary)}</strong></div>
+    <div style="font-weight:650;color:#0369a1;">${escapeHtml(t('hwAutoRec', { tier: hw.recommended_tier.toUpperCase() }))}</div>
+  `;
+  $('installedSummary').textContent = t('installedCount', { n: installed.length });
+  _updateVerifyHint();
+  renderTierCards();
+}
+
+async function openModelModal() {
+  $('modelModal').classList.add('open');
+  try {
+    const r = await fetch('/api/hardware', { cache: 'no-store' });
+    const d = await r.json();
+    state.hwCache = d;
+    const cfg = d.config;
+    state.selectedTierId = cfg.tier || d.hardware.recommended_tier || 'balanced';
+    const installed = d.ollama?.models || [];
+    const allSuggested = [
+      'hf.co/abacusai/Smaug-Humanizer-GGUF:Q2_K',
+      'hf.co/abacusai/Smaug-Humanizer-GGUF:Q3_K_M',
+      'hf.co/abacusai/Smaug-Humanizer-GGUF:Q4_K_M',
+      'hf.co/abacusai/Smaug-Humanizer-GGUF:Q6_K',
+      'hf.co/abacusai/Smaug-Humanizer-GGUF:Q8_0',
+      'qwen3.5:2b',
+      'qwen3.5:4b',
+      'qwen3-embedding:0.6b',
+      ...installed,
+    ];
+    $('installedModelsList').innerHTML = [...new Set(allSuggested)].map(m => `<option value="${escapeHtml(m)}"></option>`).join('');
+    $('cfgHumanizer').value = cfg.humanizer_model || '';
+    $('cfgReorder').value = cfg.reorder_model || '';
+    $('cfgEmbed').value = cfg.embed_model || '';
+    $('cfgDevice').value = cfg.judge_device || 'auto';
+    renderModalContent();
+  } catch (e) {
+    $('hwBanner').textContent = e.message;
+  }
+}
+
+function closeModelModal() {
+  $('modelModal').classList.remove('open');
+}
+
+async function saveModelConfigQuiet() {
+  try {
+    await fetch('/api/config', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        tier: state.selectedTierId,
+        keep_custom_models: true,
+        humanizer_model: $('cfgHumanizer').value.trim(),
+        reorder_model: $('cfgReorder').value.trim(),
+        embed_model: $('cfgEmbed').value.trim(),
+        judge_device: $('cfgDevice').value,
+      }),
+    });
+  } catch (_) {}
+}
+
+async function saveModelConfig() {
+  try {
+    const r = await fetch('/api/config', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        tier: state.selectedTierId,
+        keep_custom_models: true,
+        humanizer_model: $('cfgHumanizer').value.trim(),
+        reorder_model: $('cfgReorder').value.trim(),
+        embed_model: $('cfgEmbed').value.trim(),
+        judge_device: $('cfgDevice').value,
+      }),
+    });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error || 'Save failed');
+    toast(t('toastSavedCfg'));
+    closeModelModal();
+    await checkHealth();
+  } catch (e) {
+    toast(e.message, 4000);
+  }
+}
+
+async function pullSelectedModels() {
+  const installed = (state.hwCache?.ollama?.models || []).map(x => x.toLowerCase());
+  const wanted = [
+    $('cfgHumanizer').value.trim(),
+    $('cfgReorder').value.trim(),
+    $('cfgEmbed').value.trim(),
+  ].filter(Boolean);
+  const missing = wanted.filter(m => !installed.some(im => im === m.toLowerCase() || im.includes(m.toLowerCase())));
+  if (!missing.length) {
+    toast(t('toastAllModelsReady'));
+    return;
+  }
+  await saveModelConfigQuiet();
+  $('btnPullMissing').disabled = true;
+  $('pullBox').classList.add('active');
+  $('pullDetail').textContent = `${missing[0]}...`;
+  $('pullPct').textContent = '0%';
+  $('pullFill').style.width = '0%';
+  try {
+    const r = await fetch('/api/models/pull', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ models: missing }),
+    });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error || 'Pull failed');
+    clearInterval(state.pullPoll);
+    state.pullPoll = setInterval(async () => {
+      try {
+        const sr = await fetch(`/api/models/pull/${d.pull_id}/status`, { cache: 'no-store' });
+        const st = await sr.json();
+        $('pullDetail').textContent = st.detail || '...';
+        $('pullPct').textContent = `${Math.round(st.pct || 0)}%`;
+        $('pullFill').style.width = `${st.pct || 0}%`;
+        if (st.status === 'done') {
+          clearInterval(state.pullPoll);
+          $('btnPullMissing').disabled = false;
+          toast(t('toastPullDone'), 3500);
+          await checkHealth();
+          await openModelModal();
+        } else if (st.status === 'error') {
+          clearInterval(state.pullPoll);
+          $('btnPullMissing').disabled = false;
+          toast(st.error || 'Pull error', 5000);
+        }
+      } catch (_) {}
+    }, 1000);
+  } catch (e) {
+    $('btnPullMissing').disabled = false;
+    toast(e.message, 4000);
+  }
+}
+
+window.__onNativeSaveDone = (savedPath) => {
+  toast(savedPath, 3200);
+};
+
+initLanguageSelector();
+checkHealth();
+</script>
+</body>
+</html>

@@ -1,0 +1,22 @@
+# HumanProse Studio
+
+> 100% local, hardware-adaptive academic prose naturalisation and dual-architecture AI-detector evaluation workbench with deterministic STEM Entity Lock.
+
+## For AI Coding Assistants Deploying This Repo
+- [AGENT_DEPLOY.md](AGENT_DEPLOY.md): Complete deterministic deployment protocol (preflight hardware probe, RAM/VRAM tier decision tree, macOS/Windows/Linux setup commands, automated doctor assertions, and error recovery table). Read this file first before running commands.
+
+## Documentation & Entry Points
+- [README.md](README.md): Human overview, architecture diagram, hardware tier matrix, and CLI reference.
+- [launch.py](launch.py): Cross-platform launcher (macOS / Windows / Linux).
+- [scripts/setup.sh](scripts/setup.sh): One-command macOS & Linux installer.
+- [scripts/setup.ps1](scripts/setup.ps1): One-command Windows PowerShell installer.
+- [scripts/build_macos_app.sh](scripts/build_macos_app.sh): Local macOS `.app` compiler (zero Gatekeeper quarantine).
+
+## Core Modules
+- [core/hardware.py](core/hardware.py): Hardware detection (Apple Silicon / NVIDIA VRAM / CPU RAM), Lite/Balanced/Pro tier definitions, and persistent config (`~/.config/humanprose-studio/config.json`).
+- [core/humanizer_engine.py](core/humanizer_engine.py): Ollama client supporting hardware-selected quantizations and streaming `pull_ollama_model`.
+- [core/local_judge.py](core/local_judge.py): Offline-first Vanguard (ModernBERT-large) + Tropa-Mini (DeBERTa-v3-large 4-class) + optional Binoculars evaluator.
+- [core/entity_lock.py](core/entity_lock.py): Deterministic STEM numerical/unit/citation lock and fabricated-statistic hard blocker.
+- [app/server.py](app/server.py): Local HTTP + status-polling backend with `/api/hardware`, `/api/config`, and `/api/models/pull`.
+- [app/index.html](app/index.html): Single-file offline web UI with interactive Hardware & Model Selector drawer and 8-language switcher.
+- [app/i18n.js](app/i18n.js): Full 8-language UI dictionary (`zh`, `en`, `ja`, `ko`, `ru`, `es`, `fr`, `ar` with RTL layout).

@@ -1,0 +1,22 @@
+# Python & virtual environments
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+
+# macOS & OS artifacts
+.DS_Store
+*.app/
+*.icns
+*.dmg
+
+# User documents, reports & local caches (prevent accidental privacy leaks)
+*.pdf
+*.docx
+*.xlsx
+*.before_edit_*
+.env
+config.local.json
